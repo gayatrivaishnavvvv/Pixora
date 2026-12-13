@@ -22,6 +22,9 @@ export function createApp(
   googleTokenVerifier,
 ) {
   const app = express()
+  if (config.cookieSecure) {
+    app.set("trust proxy", 1)
+  }
 
   app.use(
     helmet({
