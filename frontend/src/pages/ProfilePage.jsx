@@ -1,9 +1,11 @@
+import { Link } from "react-router-dom"
 import { useState } from "react"
 import { AlertCircle, Check, LoaderCircle } from "lucide-react"
 import Container from "../components/ui/Container"
 import PageHeader from "../components/ui/PageHeader"
 import { buttonClasses } from "../components/ui/buttonClasses"
 import useAuth from "../contexts/useAuth"
+import { getAccountErrorMessage } from "../services/authApi"
 
 export default function ProfilePage() {
   const { user, updateProfile } = useAuth()
@@ -16,14 +18,18 @@ export default function ProfilePage() {
     event.preventDefault()
     setError("")
     setSaved(false)
+    const updatedName = displayName.trim()
+    if (updatedName.length < 2) {
+      setError("Enter a name with at least two characters.")
+      return
+    }
+
     setIsSaving(true)
     try {
-      await updateProfile(displayName)
+      await updateProfile(updatedName)
       setSaved(true)
     } catch (saveError) {
-      setError(
-        saveError.response?.data?.error ?? "Your profile could not be updated.",
-      )
+      setError(getAccountErrorMessage(saveError, "Your profile could not be updated."))
     } finally {
       setIsSaving(false)
     }
@@ -31,9 +37,18 @@ export default function ProfilePage() {
 
   return (
     <Container className="max-w-2xl py-10 sm:py-14">
-      <PageHeader eyebrow="Your account" title="Profile">
-        Manage the name associated with your Pixora account.
-      </PageHeader>
+      <PageHeader eyebrow="Your account" title="Profile" />
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+        {user.createdAt ? (
+          <p>Member since {new Date(user.createdAt).toLocaleDateString()}</p>
+        ) : null}
+        <Link
+          to="/dashboard"
+          className="font-medium text-accent hover:text-accent-hover"
+        >
+          Account overview
+        </Link>
+      </div>
       <form
         onSubmit={handleSubmit}
         className="mt-8 space-y-5 rounded-2xl border border-line bg-surface/80 p-5 shadow-xl sm:p-7"

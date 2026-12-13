@@ -30,5 +30,5 @@ services:
         sync: false
       - key: CLOUDINARY_UPLOAD_PRESET
         value: pixora_signed
-      - key: REMOVE_BG_API_KEY
+      - key: BRIA_API_TOKEN
         sync: false

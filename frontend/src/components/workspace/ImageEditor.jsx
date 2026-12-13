@@ -141,7 +141,7 @@ export default function ImageEditor({ processedUrl, imageName, historyId, onErro
     onError("")
 
     if (!ACCEPTED_BACKGROUND_TYPES.includes(file.type)) {
-      onError("Choose a JPG, PNG, or WEBP background image.")
+      onError("Choose a JPG, JPEG, PNG, or WEBP background image.")
       return
     }
     if (file.size > MAX_BACKGROUND_SIZE) {
@@ -371,7 +371,7 @@ export default function ImageEditor({ processedUrl, imageName, historyId, onErro
               <input
                 key={backgroundInputKey}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 className="sr-only"
                 id="custom-background-image"
                 onChange={handleBackgroundFile}

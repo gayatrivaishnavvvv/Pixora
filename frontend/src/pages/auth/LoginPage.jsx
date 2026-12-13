@@ -6,6 +6,7 @@ import GoogleSignInButton from "../../components/auth/GoogleSignInButton"
 import Container from "../../components/ui/Container"
 import PageHeader from "../../components/ui/PageHeader"
 import { buttonClasses } from "../../components/ui/buttonClasses"
+import { getAccountErrorMessage } from "../../services/authApi"
 
 export default function LoginPage() {
   const { signIn, signInWithGoogle } = useAuth()
@@ -29,7 +30,11 @@ export default function LoginPage() {
         state: destination?.state,
       })
     } catch (loginError) {
-      setError(getErrorMessage(loginError, "Sign in could not be completed."))
+      setError(
+        loginError?.response?.status === 401
+          ? "Email or password is incorrect."
+          : getAccountErrorMessage(loginError, "Sign in could not be completed."),
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -48,7 +53,14 @@ export default function LoginPage() {
         state: destination?.state,
       })
     } catch (loginError) {
-      setError(getErrorMessage(loginError, "Google sign-in could not be completed."))
+      setError(
+        loginError?.response?.status === 401
+          ? "Google sign-in could not be completed. Please try again."
+          : getAccountErrorMessage(
+              loginError,
+              "Google sign-in could not be completed.",
+            ),
+      )
     } finally {
       googleRequestInFlight.current = false
       setIsSubmitting(false)
@@ -57,9 +69,7 @@ export default function LoginPage() {
 
   return (
     <Container className="max-w-xl py-12 sm:py-16">
-      <PageHeader eyebrow="Welcome back" title="Sign in to Pixora">
-        Access your profile and saved image history.
-      </PageHeader>
+      <PageHeader eyebrow="Welcome back" title="Sign in to Pixora" />
       <form
         onSubmit={handleSubmit}
         className="mt-8 space-y-5 rounded-2xl border border-line bg-surface/80 p-5 shadow-xl sm:p-7"
@@ -125,12 +135,4 @@ export default function LoginPage() {
       </form>
     </Container>
   )
-}
-
-function getErrorMessage(error, fallback) {
-  if (error.code === "ERR_NETWORK") {
-    return "Could not reach the Pixora API. Make sure the backend is running and try again."
-  }
-  const message = error.response?.data?.error
-  return typeof message === "string" ? message : fallback
 }

@@ -1,38 +1,40 @@
 import { LogOut, Menu, X } from "lucide-react"
-import { useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import useAuth from "../../contexts/useAuth"
 import { buttonClasses } from "../ui/buttonClasses"
 import Container from "../ui/Container"
 import Logo from "./Logo"
 
-const links = [
-  { label: "Features", to: "/#features" },
-  { label: "How it works", to: "/#how-it-works" },
-  { label: "Pricing", to: "/pricing" },
-  { label: "History", to: "/history" },
-]
-
-function isActive(pathname, hash, to) {
-  if (to.startsWith("/#")) {
-    return pathname === "/" && hash === `#${to.slice(2)}`
-  }
-  return pathname === to
+function isActive(pathname, to) {
+  return to === "/" ? pathname === "/" : pathname === to
 }
 
-function NavLinks({ pathname, hash, onNavigate, className }) {
+function NavLinks({ pathname, user, onNavigate, className }) {
+  const links = [
+    { label: "Home", to: "/" },
+    { label: "Workspace", to: "/workspace" },
+    { label: "History", to: "/history" },
+    { label: user ? "Profile" : "Sign in", to: user ? "/profile" : "/login" },
+  ]
+
   return (
     <nav className={className} aria-label="Primary">
       {links.map((link) => {
-        const active = isActive(pathname, hash, link.to)
+        const active = isActive(pathname, link.to)
+        const primary = link.to === "/workspace"
         return (
           <Link
             key={link.to}
             to={link.to}
             onClick={onNavigate}
-            className={`text-sm font-medium transition-colors ${
-              active ? "text-ink" : "text-muted hover:text-ink"
-            }`}
+            className={
+              primary
+                ? buttonClasses("primary", "px-3 py-2 text-sm")
+                : `text-sm font-medium transition-colors ${
+                    active ? "text-ink" : "text-muted hover:text-ink"
+                  }`
+            }
             aria-current={active ? "page" : undefined}
           >
             {link.label}
@@ -44,24 +46,37 @@ function NavLinks({ pathname, hash, onNavigate, className }) {
 }
 
 export default function Navbar() {
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, signOut } = useAuth()
-  const locationKey = `${pathname}${hash}`
-  const [menu, setMenu] = useState({ key: locationKey, open: false })
+  const [menu, setMenu] = useState({ pathname, open: false })
   const [logoutError, setLogoutError] = useState("")
   const [isSigningOut, setIsSigningOut] = useState(false)
-  const open = menu.key === locationKey && menu.open
+  const menuButtonRef = useRef(null)
+  const isMenuOpen = menu.pathname === pathname && menu.open
 
-  function toggleMenu() {
-    setMenu({ key: locationKey, open: !open })
-  }
+  const closeMenu = useCallback(() => {
+    setMenu({ pathname, open: false })
+    menuButtonRef.current?.focus()
+  }, [pathname])
+
+  useEffect(() => {
+    if (!isMenuOpen) return
+
+    function handleEscape(event) {
+      if (event.key === "Escape") closeMenu()
+    }
+
+    window.addEventListener("keydown", handleEscape)
+    return () => window.removeEventListener("keydown", handleEscape)
+  }, [closeMenu, isMenuOpen])
 
   async function handleSignOut() {
     setLogoutError("")
     setIsSigningOut(true)
     try {
       await signOut()
+      closeMenu()
       navigate("/")
     } catch {
       setLogoutError("Sign out could not be completed. Please try again.")
@@ -71,116 +86,73 @@ export default function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-xl">
-      <Container className="flex h-16 items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 border-b border-line bg-canvas">
+      <Container className="flex min-h-16 items-center justify-between gap-4">
         <Logo />
         <NavLinks
           pathname={pathname}
-          hash={hash}
-          className="hidden items-center gap-7 md:flex"
+          user={user}
+          className="hidden items-center gap-6 md:flex"
         />
-        <div className="flex items-center gap-2">
-          <Link to="/workspace" className={buttonClasses("primary")}>
-            Workspace
-          </Link>
-          {user ? (
-            <>
-              <Link
-                to="/dashboard"
-                className={buttonClasses("secondary", "hidden px-3 py-2 sm:inline-flex")}
-              >
-                Dashboard
-              </Link>
-              <button
-                type="button"
-                onClick={handleSignOut}
-                disabled={isSigningOut}
-                className={buttonClasses("secondary", "px-3 py-2 disabled:opacity-50")}
-                aria-label="Sign out"
-              >
-                <LogOut size={15} aria-hidden="true" />
-                <span className="hidden sm:inline">
-                  {isSigningOut ? "Signing out…" : "Sign out"}
-                </span>
-              </button>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/login"
-                className={buttonClasses("secondary", "hidden px-3 py-2 sm:inline-flex")}
-              >
-                Sign in
-              </Link>
-              <Link
-                to="/register"
-                className={buttonClasses("secondary", "hidden px-3 py-2 sm:inline-flex")}
-              >
-                Register
-              </Link>
-            </>
-          )}
+        {user ? (
           <button
+            ref={menuButtonRef}
             type="button"
-            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:border-accent/50 md:hidden"
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={toggleMenu}
-          >
-            {open ? <X size={20} /> : <Menu size={20} />}
-            <span className="sr-only">{open ? "Close menu" : "Open menu"}</span>
-          </button>
-        </div>
-      </Container>
-      {open ? (
-        <div id="mobile-nav" className="border-t border-line md:hidden">
-          <Container className="flex flex-col gap-4 py-4">
-            <NavLinks
-              pathname={pathname}
-              hash={hash}
-              onNavigate={() => setMenu({ key: locationKey, open: false })}
-              className="flex flex-col gap-3"
-            />
-            {user ? (
-              <>
-                <Link
-                  to="/dashboard"
-                  onClick={() => setMenu({ key: locationKey, open: false })}
-                  className="text-sm font-medium text-muted hover:text-ink"
-                >
-                  Dashboard
-                </Link>
-                <Link
-                  to="/profile"
-                  onClick={() => setMenu({ key: locationKey, open: false })}
-                  className="text-sm font-medium text-muted hover:text-ink"
-                >
-                  Profile
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  onClick={() => setMenu({ key: locationKey, open: false })}
-                  className="text-sm font-medium text-muted hover:text-ink"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setMenu({ key: locationKey, open: false })}
-                  className="text-sm font-medium text-muted hover:text-ink"
-                >
-                  Register
-                </Link>
-              </>
+            onClick={handleSignOut}
+            disabled={isSigningOut}
+            className={buttonClasses(
+              "secondary",
+              "hidden px-3 py-2 disabled:opacity-50 md:inline-flex",
             )}
-          </Container>
-        </div>
-      ) : null}
+          >
+            <LogOut size={15} aria-hidden="true" />
+            {isSigningOut ? "Signing out…" : "Sign out"}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
+          aria-expanded={isMenuOpen}
+          aria-controls="mobile-nav"
+          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+          onClick={() => setMenu({ pathname, open: !isMenuOpen })}
+        >
+          {isMenuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+        </button>
+      </Container>
+      <div
+        id="mobile-nav"
+        hidden={!isMenuOpen}
+        className="border-t border-line md:hidden"
+      >
+        <Container className="flex flex-col items-start gap-4 py-4">
+          <NavLinks
+            pathname={pathname}
+            user={user}
+            onNavigate={closeMenu}
+            className="flex flex-col items-start gap-4"
+          />
+          {user ? (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className={buttonClasses(
+                "secondary",
+                "px-3 py-2 disabled:opacity-50",
+              )}
+            >
+              <LogOut size={15} aria-hidden="true" />
+              {isSigningOut ? "Signing out…" : "Sign out"}
+            </button>
+          ) : null}
+        </Container>
+      </div>
       {logoutError ? (
-        <p role="alert" className="border-t border-rose-400/20 bg-rose-400/10 px-4 py-2 text-center text-xs text-rose-200">
+        <p
+          role="alert"
+          className="border-t border-rose-400/20 bg-rose-400/10 px-4 py-2 text-center text-xs text-rose-200"
+        >
           {logoutError}
         </p>
       ) : null}

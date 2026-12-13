@@ -54,3 +54,16 @@ export async function saveUserProfile(displayName) {
   )
   return data.user
 }
+
+export function getAccountErrorMessage(error, fallback) {
+  if (error?.code === "ERR_NETWORK") {
+    return "Could not connect to Pixora. Check your internet connection and try again."
+  }
+
+  const status = error?.response?.status
+  if (status === 400) return "Please check your account information and try again."
+  if (status === 401) return "Your session expired. Sign in again to continue."
+  if (status === 429) return "Too many requests. Wait a moment, then try again."
+  if (status >= 500) return "Your account request could not be completed. Please try again."
+  return fallback
+}

@@ -156,7 +156,7 @@ export default function WorkspacePage() {
       latestSelection.current += 1
       setUploadedAsset(null)
       setHistoryRecordId("")
-      setError("Choose a JPG, PNG, or WEBP image.")
+      setError("Choose a JPG, JPEG, PNG, or WEBP image.")
       setIsPreparing(false)
       return
     }
@@ -164,7 +164,7 @@ export default function WorkspacePage() {
     if (file.size > MAX_FILE_SIZE) {
       latestSelection.current += 1
       setUploadedAsset(null)
-      setError("This image is larger than 10 MB. Choose a smaller file.")
+      setError("This image is over the 10 MB limit. Choose a smaller file.")
       setIsPreparing(false)
       return
     }
@@ -232,7 +232,7 @@ export default function WorkspacePage() {
         setError(
           getErrorMessage(
             deleteError,
-            "The Cloudinary image could not be deleted. Try again before removing this preview.",
+            "This image could not be deleted. Try again before clearing the preview.",
           ),
         )
         setIsDeleting(false)
@@ -283,7 +283,7 @@ export default function WorkspacePage() {
       setError(
         getErrorMessage(
           uploadError,
-          "Upload failed. Check that the backend and Cloudinary settings are ready, then try again.",
+          "Upload could not be completed. Check your connection and try again.",
         ),
       )
     } finally {
@@ -330,7 +330,7 @@ export default function WorkspacePage() {
         setError(
           getErrorMessage(
             uploadError,
-            "Upload failed. Check that the backend and Cloudinary settings are ready, then try again.",
+            "Upload could not be completed. Check your connection and try again.",
           ),
         )
         return
@@ -376,7 +376,7 @@ export default function WorkspacePage() {
       setError(
         getErrorMessage(
           removeError,
-          "Background removal failed. Check the backend configuration and try again.",
+          "Background removal could not be completed. Please try again shortly.",
         ),
       )
     } finally {
@@ -387,18 +387,16 @@ export default function WorkspacePage() {
   return (
     <Container className="max-w-7xl py-10 sm:py-14">
       <PageHeader eyebrow="Workspace · Background removal" title="Image workspace">
-        {uploadedAsset
-          ? "Your original is stored in your secure image history. Choose Remove background to create a transparent PNG."
-          : "Choose an image to preview it beside the transparent-result canvas. Remove background will upload it and create a transparent PNG."}
+        Upload, remove the background, and download a transparent PNG.
       </PageHeader>
 
       {!user ? (
         <p className="mt-5 rounded-xl border border-accent/20 bg-accent/10 px-4 py-3 text-sm text-muted">
-          Try background removal on 2 images as a guest.{" "}
+          Process 2 images as a guest.{" "}
           <Link to="/register" className="font-medium text-accent hover:text-accent-hover">
             Create an account
           </Link>{" "}
-          or sign in to process more.
+          for more.
         </p>
       ) : null}
 
@@ -406,11 +404,11 @@ export default function WorkspacePage() {
         <p className="flex items-center gap-2 text-sm text-muted">
           <ShieldCheck size={16} className="shrink-0 text-emerald-400" aria-hidden="true" />
           {uploadedAsset
-            ? "Original uploaded to Cloudinary — processing only starts when you choose Remove background."
-            : "Local preview only — Remove background uploads the image before processing."}
+            ? "Image uploaded — processing starts when you choose Remove background."
+            : "Your image stays in this browser until you upload it or start processing."}
         </p>
         <span className="rounded-md border border-line bg-canvas px-2 py-1 text-xs text-muted">
-          JPG · PNG · WEBP · 10 MB max
+          JPG · JPEG · PNG · WEBP · 10 MB max
         </span>
       </div>
 
@@ -439,7 +437,7 @@ export default function WorkspacePage() {
                 }
                 title={
                   !uploadedAsset
-                    ? "Upload the original image and remove its background."
+                    ? "Upload this image and remove its background."
                     : processedUrl
                       ? "The transparent PNG is ready to download."
                       : undefined
@@ -488,7 +486,7 @@ export default function WorkspacePage() {
                 {isUploading
                   ? `Uploading ${uploadProgress}%`
                   : uploadedAsset
-                    ? "Uploaded to Cloudinary"
+                    ? "Image uploaded"
                     : "Upload original"}
               </button>
               <button
@@ -516,21 +514,27 @@ export default function WorkspacePage() {
                 className={buttonClasses("secondary", "px-3 py-2 text-rose-300 hover:bg-rose-400/10 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-60")}
                 onClick={clearPreview}
                 title={
-                  uploadedAsset
+                  processedUrl
+                    ? "Start a new task. This image will remain in your history."
+                    : uploadedAsset
                     ? historyRecordId
                       ? "Clear the workspace without deleting this history image"
-                      : "Delete the uploaded image from Cloudinary and clear the preview"
+                      : "Delete the uploaded image and clear the preview"
                     : "Clear the selected image preview"
                 }
               >
                 {isDeleting ? (
                   <LoaderCircle size={15} className="animate-spin" aria-hidden="true" />
+                ) : processedUrl ? (
+                  <ImageUp size={15} aria-hidden="true" />
                 ) : (
                   <X size={15} aria-hidden="true" />
                 )}
                 {isDeleting
                   ? "Deleting…"
-                  : uploadedAsset
+                  : processedUrl
+                    ? "Start new task"
+                    : uploadedAsset
                     ? historyRecordId
                       ? "Clear workspace"
                       : "Delete image"
@@ -541,9 +545,9 @@ export default function WorkspacePage() {
           <input
             ref={inputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
             className="sr-only"
-            aria-label="Choose an image"
+            aria-label="Choose an image to remove its background"
             onChange={handleInputChange}
           />
         </div>
@@ -551,14 +555,12 @@ export default function WorkspacePage() {
           <p
             className="border-b border-line px-4 py-2 text-xs text-muted sm:px-5"
           >
-            When you choose Remove background, Pixora sends this uploaded image to
-            remove.bg. Both the original and processed PNG are retained in
-            {user ? " your account history until deleted." : " guest history for 30 days."}
+            The original and transparent PNG are saved in History after processing.
           </p>
         ) : null}
         {uploadedAsset ? (
           <div className="border-b border-line px-4 py-2 text-right text-xs text-emerald-300 sm:px-5">
-            Uploaded and verified · {uploadedAsset.width} × {uploadedAsset.height} px ·{" "}
+            Image uploaded · {uploadedAsset.width} × {uploadedAsset.height} px ·{" "}
             {uploadedAsset.format.toUpperCase()}
           </div>
         ) : null}
@@ -629,7 +631,7 @@ export default function WorkspacePage() {
               className="mb-4 rounded-lg border border-accent/20 bg-accent/10 px-3 py-2.5 text-sm text-accent"
             >
               <div className="flex items-center justify-between gap-3">
-                <span>Uploading original to Cloudinary…</span>
+                <span>Uploading your image…</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div
@@ -653,24 +655,15 @@ export default function WorkspacePage() {
               className="mb-4 flex items-center gap-2 rounded-lg border border-accent/20 bg-accent/10 px-3 py-2.5 text-sm text-accent"
             >
               <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />
-              Sending the uploaded image to remove.bg for processing…
+              Removing the background and saving your result…
             </p>
           ) : null}
           {isDeleting ? (
             <p role="status" className="mb-4 flex items-center gap-2 text-sm text-muted">
               <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-              Deleting the uploaded image from Cloudinary…
+              Deleting your uploaded image…
             </p>
           ) : null}
-            {uploadedAsset ? (
-            <p className="mb-4 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-2.5 text-sm text-emerald-200">
-              Original uploaded to Cloudinary and verified by the backend.
-              {processedUrl
-                ? " The transparent PNG is ready to download."
-                : " Select Remove background to start AI processing."}
-            </p>
-          ) : null}
-
           {preview ? (
             <div className="workspace-preview">
               <BeforeAfterPreview
@@ -684,6 +677,8 @@ export default function WorkspacePage() {
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">
               <div
+                role="region"
+                aria-label="Image upload drop area"
                 className={`flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed px-5 py-10 text-center transition-colors sm:min-h-104 ${
                   isDragging
                     ? "border-accent bg-accent/10"
@@ -708,8 +703,7 @@ export default function WorkspacePage() {
                   Drop an image to get started
                 </h3>
                 <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
-                  Or choose a file from your device. Your image is only previewed
-                  in this browser tab.
+                  Choose a file to preview it before uploading.
                 </p>
                 <button
                   type="button"
@@ -719,17 +713,13 @@ export default function WorkspacePage() {
                   Choose an image
                 </button>
                 <p className="mt-4 text-xs text-muted">
-                  JPG, PNG, or WEBP · Up to 10 MB
+                  JPG, JPEG, PNG, or WEBP · Up to 10 MB
                 </p>
               </div>
 
               <div className="checkerboard flex min-h-72 items-center justify-center rounded-xl border border-line p-5 text-center sm:min-h-104">
                 <div className="max-w-xs rounded-xl border border-line bg-canvas/90 p-6 backdrop-blur-sm">
                   <h3 className="text-sm font-medium text-ink">Cutout preview</h3>
-                  <p className="mt-2 text-xs leading-5 text-muted">
-                    Upload an image, then choose Remove background to create a
-                    transparent PNG.
-                  </p>
                 </div>
               </div>
             </div>
@@ -739,20 +729,32 @@ export default function WorkspacePage() {
 
       <p className="mt-4 text-center text-xs leading-5 text-muted">
         {user
-          ? "Account image history is stored in MongoDB and Cloudinary until deleted. "
-          : "Guest image history is stored in MongoDB and Cloudinary for 30 days. "}
-        Clear the workspace to leave history intact, or delete the image from the
-        History page to remove its assets.
+          ? "Images stay in your account until deleted."
+          : "Guest history expires after 30 days."}
       </p>
     </Container>
   )
 }
 
 function getErrorMessage(error, fallback) {
-  const responseData = error?.response?.data
-  const responseError = responseData?.error ?? responseData?.message
-  if (typeof responseError === "string") return responseError
-  if (typeof responseError?.message === "string") return responseError.message
-  if (typeof error?.message === "string") return error.message
+  if (error?.code === "GUEST_PROCESSING_LIMIT") {
+    return "You have reached the 2-image guest limit. Create an account to process more images."
+  }
+  if (error?.code === "ERR_NETWORK") {
+    return "Pixora could not connect. Check your internet connection and try again."
+  }
+
+  const status = error?.response?.status ?? error?.status
+  if (status === 401) return "Your upload session expired. Reload the page and try again."
+  if (status === 413) return "This image is over the 10 MB limit. Choose a smaller file."
+  if (status === 415 || status === 422) {
+    return "This image could not be accepted. Choose a JPG, JPEG, PNG, or WEBP up to 10 MB."
+  }
+  if (status === 429) return "Too many requests. Wait a moment, then try again."
+  if (status >= 500) return "The service is temporarily unavailable. Please try again shortly."
+  if (error?.response || error?.status) return fallback
+  if (error?.message === "The uploaded image could not be found in history.") {
+    return "This upload could not be matched to your image history. Please upload it again."
+  }
   return fallback
 }

@@ -4,33 +4,35 @@ import { useState } from "react"
 const items = [
   {
     question: "Which files can I use?",
-    answer:
-      "Workspace accepts JPG, PNG, and WEBP images up to 10 MB. The interactive preview on this landing page stays local and does not upload files.",
+    answer: "JPG, JPEG, PNG, and WEBP images up to 10 MB.",
   },
   {
-    question: "Does background removal work yet?",
+    question: "Does processing start as soon as I upload?",
     answer:
-      "Yes. Workspace sends verified uploads to remove.bg for processing. The backend needs a REMOVE_BG_API_KEY and the app needs its MongoDB and Cloudinary settings configured.",
+      "No. Choose Remove background in Workspace when you're ready to start processing.",
   },
   {
     question: "How many images can I process as a guest?",
-    answer:
-      "Guests can remove backgrounds from two distinct images in a guest session. Create a free account or sign in to process more images.",
+    answer: "Two images per guest session. Sign in to process more.",
   },
   {
-    question: "Where will uploaded images go?",
+    question: "Can I change the background after removal?",
     answer:
-      "Workspace uploads originals and processed PNGs to Cloudinary and saves their metadata in MongoDB. Guest history is retained for 30 days; account history remains until you delete it.",
+      "Yes. Keep the result transparent, choose a color or preset, or add your own background image in the editor.",
   },
   {
-    question: "Will I be able to edit an image later?",
+    question: "What can I do with an image in History?",
     answer:
-      "Yes. Open History to preview a saved original and cutout, then continue editing without uploading the original again. Your saved editing settings are restored when available.",
+      "Preview the original and cutout, download the result, continue editing, or delete the entry.",
   },
   {
-    question: "Can I change the background without processing again?",
+    question: "How long is my history kept?",
+    answer: "Guest history expires after 30 days. Account history stays until deleted.",
+  },
+  {
+    question: "Which formats can I download?",
     answer:
-      "Yes. The editor reuses the saved transparent cutout for background changes, placement, and exports without rerunning background removal.",
+      "The background-removal result is a transparent PNG. The editor can also export JPG and WebP.",
   },
 ]
 

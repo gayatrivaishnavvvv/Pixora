@@ -9,7 +9,7 @@ test("guest upload API issues scoped signatures and verifies assets", async (t) 
     frontendOrigins: ["http://localhost:5173"],
     uploadSessionSecret: "test-session-secret-with-more-than-32-characters",
     authSessionSecret: "test-auth-session-secret-with-more-than-32-characters",
-    removeBgApiKey: "test-remove-bg-key",
+    briaApiToken: "test-bria-api-token",
     cloudinary: {
       cloudName: "test-cloud",
       apiKey: "test-api-key",
@@ -43,13 +43,13 @@ test("guest upload API issues scoped signatures and verifies assets", async (t) 
   const server = createApp(
     config,
     cloudinaryClient,
-    async ({ imageUrl, apiKey }) => {
+    async ({ imageUrl, apiToken }) => {
       backgroundRemovalCount += 1
       assert.equal(
         imageUrl,
         "https://res.cloudinary.com/test-cloud/image/upload/test.png",
       )
-      assert.equal(apiKey, "test-remove-bg-key")
+      assert.equal(apiToken, "test-bria-api-token")
       return Buffer.from([137, 80, 78, 71])
     },
     undefined,
@@ -169,7 +169,7 @@ test("API exposes safe background-provider errors to the workspace", async (t) =
     frontendOrigins: ["http://localhost:5173"],
     uploadSessionSecret: "test-session-secret-with-more-than-32-characters",
     authSessionSecret: "test-auth-session-secret-with-more-than-32-characters",
-    removeBgApiKey: "test-remove-bg-key",
+    briaApiToken: "test-bria-api-token",
     cloudinary: {
       cloudName: "test-cloud",
       apiKey: "test-api-key",

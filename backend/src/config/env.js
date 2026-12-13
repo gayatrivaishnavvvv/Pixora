@@ -41,7 +41,7 @@ export function getServerConfig() {
     uploadSessionSecret,
     authSessionSecret,
     googleClientId: getRequiredEnv("GOOGLE_CLIENT_ID"),
-    removeBgApiKey: process.env.REMOVE_BG_API_KEY?.trim() ?? "",
+    briaApiToken: process.env.BRIA_API_TOKEN?.trim() ?? "",
     cloudinary: {
       cloudName: getRequiredEnv("CLOUDINARY_CLOUD_NAME"),
       apiKey: getRequiredEnv("CLOUDINARY_API_KEY"),

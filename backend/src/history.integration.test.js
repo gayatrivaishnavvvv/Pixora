@@ -9,7 +9,7 @@ const config = {
   cookieSecure: false,
   uploadSessionSecret: "test-session-secret-with-more-than-32-characters",
   authSessionSecret: "test-auth-session-secret-with-more-than-32-characters",
-  removeBgApiKey: "test-remove-bg-key",
+  briaApiToken: "test-bria-api-token",
   cloudinary: {
     cloudName: "test-cloud",
     apiKey: "test-api-key",

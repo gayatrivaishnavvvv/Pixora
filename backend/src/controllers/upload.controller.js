@@ -121,7 +121,7 @@ export function createUploadController(
       try {
         result = await removeBackgroundImage({
           imageUrl: asset.secureUrl,
-          apiKey: config.removeBgApiKey,
+          apiToken: config.briaApiToken,
         })
       } catch (error) {
         if (reservationId) {

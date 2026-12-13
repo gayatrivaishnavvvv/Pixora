@@ -51,23 +51,19 @@ direct browser-to-Cloudinary upload, the API checks the asset's ownership and
 metadata before accepting it. Deletion is also performed by the backend after
 the same ownership check.
 
-### remove.bg background removal
+### Bria background removal
 
-1. Create/sign in to a remove.bg account and create an API key in its dashboard.
-2. Add the key to `REMOVE_BG_API_KEY` in `backend/.env`. Keep it out of frontend
-   files and never commit or share the `.env` file.
+1. Create an API token in the
+   [Bria Platform](https://platform.bria.ai/organization-management/api-keys).
+2. Add it as `BRIA_API_TOKEN` in `backend/.env`. Keep it out of frontend files
+   and never commit or share the `.env` file.
 3. Restart the backend after changing `.env`.
 4. In Workspace, choose an image, select **Upload original**, then select
-   **Remove background**. Processing sends the uploaded Cloudinary image URL
-   from the backend to remove.bg. The API key is sent only from the backend.
-5. The transparent PNG is uploaded to the session's Cloudinary folder and
-   linked to its MongoDB history record. The original and processed assets are
-   deleted together when the history item is deleted.
-
-The remove.bg API documentation currently advertises 50 API calls per month at
-no charge; check its current account pricing and limits before processing
-images. Its documentation also announces a move to Leonardo.Ai on December 1,
-2026, while stating that the API integration remains the same.
+   **Remove background**. The backend sends the verified Cloudinary image URL
+   to Bria's Remove Background API and downloads the returned PNG.
+5. The PNG is uploaded to the session's Cloudinary folder and linked to its
+   MongoDB history record. The original and processed assets are deleted
+   together when the history item is deleted.
 
 ## Guest session secret
 
@@ -121,7 +117,7 @@ the guest limit.
 - `POST /api/v1/uploads/verify` — verify a Cloudinary asset belongs to that
   guest session.
 - `POST /api/v1/uploads/remove-background` — verify upload ownership and request
-  a transparent PNG from remove.bg; guests are limited to two distinct images.
+  a transparent PNG from Bria; guests are limited to two distinct images.
 - `DELETE /api/v1/uploads/asset` — verify ownership and delete the asset.
 - `GET /api/v1/history` — search, filter, sort, and paginate this session's images.
 - `POST /api/v1/history` — persist a verified original image in MongoDB.
@@ -146,5 +142,5 @@ Start the backend from this folder so dotenv loads this folder's `.env` file:
 npm run dev
 ```
 
-Run the backend tests with `npm test`. Background removal still requires your
-own `REMOVE_BG_API_KEY` in `.env`; uploads and deletion work without it.
+Run the backend tests with `npm test`. Background removal requires your own
+`BRIA_API_TOKEN` in `.env`; uploads and deletion work without it.

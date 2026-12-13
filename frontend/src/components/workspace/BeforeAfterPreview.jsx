@@ -1,6 +1,16 @@
-import { ArrowRight, ImageIcon, LoaderCircle, ScanLine } from "lucide-react"
+import {
+  ArrowDownToLine,
+  ArrowRight,
+  ImageIcon,
+  LoaderCircle,
+  ScanLine,
+} from "lucide-react"
+import { useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { buttonClasses } from "../ui/buttonClasses"
+import useComparisonReveal, {
+  COMPARISON_REVEAL_DURATION_MS,
+} from "../../hooks/useComparisonReveal"
 
 export default function BeforeAfterPreview({
   preview,
@@ -9,6 +19,10 @@ export default function BeforeAfterPreview({
   isRemoving,
   historyId,
 }) {
+  const [comparison, setComparison] = useState(0)
+  const { isRevealing, revealToEnd, stopReveal } = useComparisonReveal()
+  const hasManuallyCompared = useRef(false)
+
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <article className="min-w-0 overflow-hidden rounded-xl border border-line bg-surface">
@@ -72,20 +86,30 @@ export default function BeforeAfterPreview({
                 <ImageIcon size={14} aria-hidden="true" />
                 Transparent PNG · saved in history
               </span>
-              {canOpenEditor ? (
-                <Link
-                  to="/editor"
-                  state={{ historyId }}
-                  className={buttonClasses("primary", "ml-auto px-3 py-2 text-xs")}
+              <div className="ml-auto flex flex-wrap gap-2">
+                <a
+                  href={processedUrl}
+                  download={getCutoutFilename(preview.file.name)}
+                  className={buttonClasses("secondary", "px-3 py-2 text-xs")}
                 >
-                  Edit image
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              ) : (
-                <span className="ml-auto text-xs text-muted">
-                  Editor page unavailable
-                </span>
-              )}
+                  <ArrowDownToLine size={14} aria-hidden="true" />
+                  Download PNG
+                </a>
+                {canOpenEditor ? (
+                  <Link
+                    to="/editor"
+                    state={{ historyId }}
+                    className={buttonClasses("primary", "px-3 py-2 text-xs")}
+                  >
+                    Edit image
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <span className="self-center text-xs text-muted">
+                    Editing unavailable in this browser
+                  </span>
+                )}
+              </div>
             </div>
           </>
         ) : (
@@ -104,7 +128,7 @@ export default function BeforeAfterPreview({
                 </h3>
                 <p className="mt-2 text-xs leading-5 text-muted">
                   {isRemoving
-                    ? "The image is being processed by remove.bg."
+                    ? "Your transparent PNG is being prepared."
                     : "Upload the original, then choose Remove background to create a transparent PNG."}
                 </p>
               </div>
@@ -116,6 +140,76 @@ export default function BeforeAfterPreview({
           </>
         )}
       </article>
+      {processedUrl ? (
+        <section className="min-w-0 rounded-xl border border-line bg-surface p-4 lg:col-span-2 sm:p-5">
+          <div className="mb-4">
+            <h2 className="text-sm font-medium text-ink">Before and after</h2>
+            <p className="mt-1 text-xs text-muted">
+              Move the slider to compare the original with the transparent cutout.
+            </p>
+          </div>
+          <div className="checkerboard relative mx-auto aspect-[4/3] max-h-[60vh] overflow-hidden rounded-lg border border-line">
+            <img
+              src={processedUrl}
+              alt={`Background removed ${preview.file.name}`}
+              className="absolute inset-0 h-full w-full object-contain"
+              onLoad={() => {
+                if (!hasManuallyCompared.current) revealToEnd(setComparison)
+              }}
+              style={{
+                clipPath: `inset(0 ${100 - comparison}% 0 0)`,
+                transition: isRevealing
+                  ? `clip-path ${COMPARISON_REVEAL_DURATION_MS}ms linear`
+                  : undefined,
+              }}
+            />
+            <img
+              src={preview.url}
+              alt={`Original ${preview.file.name}`}
+              className="absolute inset-0 h-full w-full object-contain"
+              style={{
+                clipPath: `inset(0 0 0 ${comparison}%)`,
+                transition: isRevealing
+                  ? `clip-path ${COMPARISON_REVEAL_DURATION_MS}ms linear`
+                  : undefined,
+              }}
+            />
+            <span className="absolute left-3 top-3 rounded bg-canvas/85 px-2.5 py-1.5 text-xs text-ink">
+              Transparent cutout
+            </span>
+            <span className="absolute right-3 top-3 rounded bg-canvas/85 px-2.5 py-1.5 text-xs text-ink">
+              Original
+            </span>
+            <div
+              className="pointer-events-none absolute inset-y-0 w-0.5 bg-white"
+              style={{
+                left: `${comparison}%`,
+                transition: isRevealing
+                  ? `left ${COMPARISON_REVEAL_DURATION_MS}ms linear`
+                  : undefined,
+              }}
+              aria-hidden="true"
+            />
+          </div>
+          <label className="mt-4 flex items-center gap-3 text-xs text-muted">
+            Compare original and cutout
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={comparison}
+              onChange={(event) => {
+                hasManuallyCompared.current = true
+                stopReveal()
+                setComparison(Number(event.target.value))
+              }}
+              className="w-full accent-accent"
+              aria-label="Before and after comparison"
+              aria-valuetext={`${comparison}% of the cutout revealed`}
+            />
+          </label>
+        </section>
+      ) : null}
     </div>
   )
 }
@@ -125,4 +219,9 @@ function formatBytes(bytes) {
     return `${Math.max(1, Math.round(bytes / 1024))} KB`
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function getCutoutFilename(filename) {
+  const baseName = filename.replace(/\.[^.]+$/, "") || "pixora-image"
+  return `${baseName}-cutout.png`
 }

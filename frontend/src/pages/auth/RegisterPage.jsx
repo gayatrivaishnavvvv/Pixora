@@ -6,6 +6,7 @@ import GoogleSignInButton from "../../components/auth/GoogleSignInButton"
 import Container from "../../components/ui/Container"
 import PageHeader from "../../components/ui/PageHeader"
 import { buttonClasses } from "../../components/ui/buttonClasses"
+import { getAccountErrorMessage } from "../../services/authApi"
 
 export default function RegisterPage() {
   const { signUp, signInWithGoogle } = useAuth()
@@ -30,7 +31,7 @@ export default function RegisterPage() {
         state: destination?.state,
       })
     } catch (registrationError) {
-      setError(getErrorMessage(registrationError, "Your account could not be created."))
+      setError(getRegistrationErrorMessage(registrationError))
     } finally {
       setIsSubmitting(false)
     }
@@ -50,7 +51,12 @@ export default function RegisterPage() {
       })
     } catch (loginError) {
       setError(
-        getErrorMessage(loginError, "Google sign-in could not be completed."),
+        loginError?.response?.status === 401
+          ? "Google sign-in could not be completed. Please try again."
+          : getAccountErrorMessage(
+              loginError,
+              "Google sign-in could not be completed.",
+            ),
       )
     } finally {
       googleRequestInFlight.current = false
@@ -60,9 +66,7 @@ export default function RegisterPage() {
 
   return (
     <Container className="max-w-xl py-12 sm:py-16">
-      <PageHeader eyebrow="Create your account" title="Join Pixora">
-        Save your image history to your account and return to it later.
-      </PageHeader>
+      <PageHeader eyebrow="Create your account" title="Join Pixora" />
       <form
         onSubmit={handleSubmit}
         className="mt-8 space-y-5 rounded-2xl border border-line bg-surface/80 p-5 shadow-xl sm:p-7"
@@ -145,10 +149,9 @@ export default function RegisterPage() {
   )
 }
 
-function getErrorMessage(error, fallback) {
-  if (error.code === "ERR_NETWORK") {
-    return "Could not reach the Pixora API. Make sure the backend is running and try again."
+function getRegistrationErrorMessage(error) {
+  if (error?.response?.status === 409) {
+    return "An account with this email already exists. Sign in or use a different email."
   }
-  const message = error.response?.data?.error
-  return typeof message === "string" ? message : fallback
+  return getAccountErrorMessage(error, "Your account could not be created.")
 }

@@ -12,7 +12,7 @@ const config = {
   uploadSessionSecret: "test-session-secret-with-more-than-32-characters",
   authSessionSecret: "test-auth-session-secret-with-more-than-32-characters",
   googleClientId: "test-google-client.apps.googleusercontent.com",
-  removeBgApiKey: "test-remove-bg-key",
+  briaApiToken: "test-bria-api-token",
   cloudinary: {
     cloudName: "test-cloud",
     apiKey: "test-api-key",

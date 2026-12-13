@@ -2,12 +2,12 @@
 
 **Remove backgrounds. Create possibilities.**
 
-PIXORA is a full-stack AI background removal and image editing web application. Upload an image directly to Cloudinary using signed uploads, remove its background via `remove.bg`, customize the transparent cutout in the editor, and manage your cloud-backed image history.
+PIXORA is a full-stack AI background removal and image editing web application. Upload an image directly to Cloudinary using signed uploads, remove its background via Bria RMBG 3.0, customize the transparent cutout in the editor, and manage your cloud-backed image history.
 
 ## Features
 
 - **Direct signed Cloudinary uploads:** Originals upload directly from the browser to Cloudinary using backend-generated signatures (no Multer).
-- **AI background removal:** Backend-controlled `remove.bg` integration produces transparent PNGs and stores them in Cloudinary.
+- **AI background removal:** Backend-controlled Bria RMBG 3.0 integration produces transparent PNGs and stores them in Cloudinary.
 - **Image editor (`/editor`):** Customize the transparent cutout with solid colors, preset gradients, or custom background images, adjust scale and position, reset edits, and export as PNG, JPG, or WebP without re-running AI.
 - **Cloud-backed History Previewer (`/history`):** Search, filter, sort, paginate, preview before/after, reopen in the workspace/editor, download, or delete both Cloudinary assets and MongoDB records.
 - **Authentication & Dashboard:** Email/password registration and login (`bcryptjs` + `HttpOnly` JWT cookies), Google Sign-In (Google Identity Services), protected dashboard (`/dashboard`) and profile (`/profile`), plus automatic claiming of unexpired guest history on sign-in.
@@ -18,7 +18,7 @@ PIXORA is a full-stack AI background removal and image editing web application. 
 - **Frontend:** React 19, Vite, Tailwind CSS v4, React Router DOM, Axios, Lucide React (`frontend/`)
 - **Backend:** Node.js, Express 5, Mongoose, Helmet, Express Rate Limit, `bcryptjs`, `jsonwebtoken`, `google-auth-library` (`backend/`)
 - **Database:** MongoDB Atlas
-- **Storage & AI:** Cloudinary (signed uploads & asset management), `remove.bg` (background removal)
+- **Storage & AI:** Cloudinary (signed uploads & asset management), Bria (background removal)
 
 ## Environment Variables
 
@@ -39,7 +39,7 @@ Never commit `.env` or `.env.local` files. Use `.env.example` as templates.
 | `CLOUDINARY_API_KEY` | Yes | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Yes | Cloudinary API secret (backend only) |
 | `CLOUDINARY_UPLOAD_PRESET` | Yes | Signed Cloudinary upload preset name (e.g. `pixora_signed`) |
-| `REMOVE_BG_API_KEY` | For AI removal | `remove.bg` API key (backend only) |
+| `BRIA_API_TOKEN` | For AI removal | Bria API token (backend only) |
 
 Generate session secrets locally in PowerShell:
 

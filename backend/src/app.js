@@ -81,7 +81,14 @@ export function createApp(
   app.use((error, _req, res, _next) => {
     const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 500
     if (statusCode >= 500) {
-      console.error("API request failed:", error.message)
+      const providerStatus = Number.isInteger(error.providerStatusCode)
+        ? ` (provider HTTP ${error.providerStatusCode})`
+        : ""
+      const providerBody =
+        typeof error.providerResponseBody === "string"
+          ? ` Provider response: ${error.providerResponseBody}`
+          : ""
+      console.error(`API request failed${providerStatus}:`, `${error.message}${providerBody}`)
     }
     const shouldExposeMessage =
       statusCode < 500 || [502, 503, 504].includes(statusCode)

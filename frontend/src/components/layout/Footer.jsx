@@ -8,9 +8,7 @@ const columns = [
   {
     title: "Product",
     links: [
-      { label: "Features", to: "/#features" },
       { label: "How it works", to: "/#how-it-works" },
-      { label: "Pricing", to: "/pricing" },
       { label: "Workspace", to: "/workspace" },
     ],
   },
@@ -22,14 +20,10 @@ const columns = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-line bg-surface/75 backdrop-blur-sm">
-      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-3">
+    <footer className="border-t border-line bg-surface">
+      <Container className="grid gap-8 py-10 sm:grid-cols-2 lg:grid-cols-3">
         <div>
           <Logo />
-          <p className="mt-4 max-w-xs text-sm leading-6 text-muted">
-            Remove backgrounds. Create possibilities. A workspace for clean
-            product cutouts.
-          </p>
         </div>
         {columns.map((column) => (
           <div key={column.title}>
@@ -52,7 +46,6 @@ export default function Footer() {
       <div className="border-t border-line">
         <Container className="flex flex-col gap-2 py-5 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} PIXORA</p>
-          <p>Photos dropped on the home page are not uploaded.</p>
         </Container>
       </div>
     </footer>
