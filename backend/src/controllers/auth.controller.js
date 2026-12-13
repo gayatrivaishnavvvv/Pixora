@@ -283,6 +283,35 @@ export function createAuthController(
       res.status(204).end()
     },
 
+    async session(req, res) {
+      const authCookie = (req.get("cookie") ?? "")
+        .split(";")
+        .map((part) => part.trim())
+        .find((part) => part.startsWith(`${AUTH_SESSION_COOKIE}=`))
+      if (!authCookie) {
+        return res.json({ user: null })
+      }
+
+      let session
+      try {
+        session = verifyAuthSession(
+          decodeURIComponent(authCookie.slice(AUTH_SESSION_COOKIE.length + 1)),
+          config.authSessionSecret,
+        )
+      } catch {
+        return res.json({ user: null })
+      }
+
+      const user = await userModel
+        .findById(session.userId)
+        .select("displayName email profilePicture tokenVersion createdAt")
+      if (!user || (user.tokenVersion ?? 0) !== session.tokenVersion) {
+        return res.json({ user: null })
+      }
+
+      return res.json({ user: getPublicUser(user) })
+    },
+
     async me(req, res) {
       const user = await userModel.findById(req.authUserId)
       if (!user) {

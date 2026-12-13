@@ -37,8 +37,8 @@ export async function logoutAccount() {
 }
 
 export async function getCurrentUser() {
-  const { data } = await axios.get(`${API_BASE_URL}/auth/me`, requestConfig)
-  return data.user
+  const { data } = await axios.get(`${API_BASE_URL}/auth/session`, requestConfig)
+  return data.user ?? null
 }
 
 export async function getUserDashboard() {

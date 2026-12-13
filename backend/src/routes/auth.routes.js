@@ -49,6 +49,7 @@ export function createAuthRouter(
     controller.googleLogin,
   )
   router.post("/logout", requireRequestVerification, controller.logout)
+  router.get("/session", requireRequestVerification, controller.session)
   router.get("/me", requireUser, controller.me)
   router.get("/dashboard", requireUser, controller.dashboard)
   router.patch("/profile", requireUser, controller.updateProfile)
