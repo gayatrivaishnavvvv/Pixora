@@ -40,7 +40,7 @@ export function getServerConfig() {
     mongoUri: getRequiredEnv("MONGODB_URI"),
     uploadSessionSecret,
     authSessionSecret,
-    googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() ?? "",
+    googleClientId: getRequiredEnv("GOOGLE_CLIENT_ID"),
     removeBgApiKey: process.env.REMOVE_BG_API_KEY?.trim() ?? "",
     cloudinary: {
       cloudName: getRequiredEnv("CLOUDINARY_CLOUD_NAME"),

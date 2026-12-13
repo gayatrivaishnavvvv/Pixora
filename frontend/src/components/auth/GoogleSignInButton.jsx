@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react"
-import { renderGoogleSignInButton } from "../../services/googleIdentity"
+import {
+  clearGoogleSignInHandlers,
+  renderGoogleSignInButton,
+} from "../../services/googleIdentity"
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() ?? ""
 
@@ -9,8 +12,10 @@ export default function GoogleSignInButton({
   disabled = false,
 }) {
   const buttonRef = useRef(null)
+  const requestInFlight = useRef(false)
   const callbacksRef = useRef({ onCredential, onError })
   const [loadError, setLoadError] = useState("")
+  const [isLoading, setIsLoading] = useState(Boolean(GOOGLE_CLIENT_ID))
 
   useEffect(() => {
     callbacksRef.current = { onCredential, onError }
@@ -20,21 +25,44 @@ export default function GoogleSignInButton({
     if (!GOOGLE_CLIENT_ID) return
     const button = buttonRef.current
     if (!button) return
-
-    renderGoogleSignInButton(button, GOOGLE_CLIENT_ID, {
-      onCredential: (credential) =>
-        callbacksRef.current.onCredential(credential),
-      onError: (message) => callbacksRef.current.onError(message),
-    })
-      .catch(() => {
-        if (button.isConnected) {
-          setLoadError(
-            "Google sign-in could not be loaded. Try again or use your email and password.",
+    const controller = new AbortController()
+    const handlers = {
+      onCredential: async (credential) => {
+        if (requestInFlight.current) return
+        requestInFlight.current = true
+        try {
+          await callbacksRef.current.onCredential(credential)
+        } catch {
+          callbacksRef.current.onError(
+            "Google sign-in could not be completed. Try again.",
           )
+        } finally {
+          requestInFlight.current = false
         }
+      },
+      onError: (message) => callbacksRef.current.onError(message),
+    }
+
+    renderGoogleSignInButton(
+      button,
+      GOOGLE_CLIENT_ID,
+      handlers,
+      controller.signal,
+    )
+      .then(() => {
+        if (!controller.signal.aborted) setIsLoading(false)
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setLoadError(
+          "Google sign-in could not be loaded. Try again or use your email and password.",
+        )
+        setIsLoading(false)
       })
 
     return () => {
+      controller.abort()
+      clearGoogleSignInHandlers(handlers)
       button.replaceChildren()
     }
   }, [])
@@ -49,9 +77,19 @@ export default function GoogleSignInButton({
 
   return (
     <div
-      className={`flex min-h-10 justify-center ${disabled ? "pointer-events-none opacity-60" : ""}`}
+      className={`flex min-h-10 flex-col items-center justify-center gap-2 ${disabled ? "pointer-events-none opacity-60" : ""}`}
       aria-disabled={disabled}
+      inert={disabled}
     >
+      {isLoading ? (
+        <p role="status" className="text-xs text-muted">
+          Loading Google sign-in…
+        </p>
+      ) : disabled ? (
+        <p role="status" className="text-xs text-muted">
+          Completing sign-in…
+        </p>
+      ) : null}
       <div ref={buttonRef} />
       {loadError ? (
         <p role="alert" className="text-center text-sm text-rose-200">

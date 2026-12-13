@@ -19,69 +19,65 @@ function getGoogleAccount(payload) {
   const email =
     typeof payload?.email === "string" ? payload.email.trim().toLowerCase() : ""
   const googleSubject = typeof payload?.sub === "string" ? payload.sub : ""
+  const name = typeof payload?.name === "string" ? payload.name.trim() : ""
+  const emailName = email.split("@")[0]
   const displayName =
-    typeof payload?.name === "string" ? payload.name.trim().slice(0, 80) : ""
+    name.length >= 2
+      ? name.slice(0, 80)
+      : emailName.length >= 2
+        ? emailName.slice(0, 80)
+        : "Google User"
+  let profilePicture = ""
+  if (
+    typeof payload?.picture === "string" &&
+    payload.picture.length <= 2048
+  ) {
+    try {
+      const pictureUrl = new URL(payload.picture)
+      if (pictureUrl.protocol === "https:") {
+        profilePicture = pictureUrl.toString()
+      }
+    } catch {
+      profilePicture = ""
+    }
+  }
+
   if (
     payload?.email_verified !== true ||
     !EMAIL_PATTERN.test(email) ||
     email.length > 254 ||
     !googleSubject ||
-    googleSubject.length > 255
+    googleSubject.length > 255 ||
+    !displayName
   ) {
     return null
   }
-  const fallbackName = email.split("@")[0]
-  return {
-    email,
-    googleSubject,
-    displayName:
-      displayName.length >= 2
-        ? displayName
-        : fallbackName.length >= 2
-          ? fallbackName.slice(0, 80)
-          : "Google User",
-  }
-}
-
-async function linkGoogleAccount(user, googleSubject) {
-  if (user.googleSubject && user.googleSubject !== googleSubject) {
-    const error = new Error("This email is already linked to a different Google account.")
-    error.statusCode = 409
-    throw error
-  }
-  if (!user.googleSubject) {
-    user.googleSubject = googleSubject
-    await user.save()
-  }
-  return user
+  return { email, googleSubject, displayName, profilePicture }
 }
 
 async function findOrCreateGoogleUser(userModel, googleAccount) {
-  const selectGoogleFields = "+googleSubject tokenVersion"
   let user = await userModel
     .findOne({ googleSubject: googleAccount.googleSubject })
-    .select(selectGoogleFields)
-  if (user) return linkGoogleAccount(user, googleAccount.googleSubject)
+    .select("+googleSubject tokenVersion")
+  if (user) return user
 
   user = await userModel
     .findOne({ email: googleAccount.email })
-    .select(selectGoogleFields)
-  if (user) return linkGoogleAccount(user, googleAccount.googleSubject)
+    .select("+googleSubject tokenVersion")
+  if (user) return null
 
   try {
     return await userModel.create(googleAccount)
   } catch (error) {
     if (error.code !== 11000) throw error
     user = await userModel
-      .findOne({
-        $or: [
-          { googleSubject: googleAccount.googleSubject },
-          { email: googleAccount.email },
-        ],
-      })
-      .select(selectGoogleFields)
-    if (!user) throw error
-    return linkGoogleAccount(user, googleAccount.googleSubject)
+      .findOne({ googleSubject: googleAccount.googleSubject })
+      .select("+googleSubject tokenVersion")
+    if (user) return user
+
+    user = await userModel.findOne({ email: googleAccount.email })
+    if (user) return null
+    throw error
   }
 }
 
@@ -106,6 +102,7 @@ function getPublicUser(user) {
     id: user._id.toString(),
     displayName: user.displayName,
     email: user.email,
+    profilePicture: user.profilePicture ?? "",
     createdAt: user.createdAt,
   }
 }
@@ -231,10 +228,7 @@ export function createAuthController(
 
       let identity
       try {
-        identity = await verifyGoogleToken(
-          credential,
-          config.googleClientId,
-        )
+        identity = await verifyGoogleToken(credential, config.googleClientId)
       } catch {
         return res.status(401).json({ error: "Google sign-in could not be verified." })
       }
@@ -246,6 +240,12 @@ export function createAuthController(
       }
 
       const user = await findOrCreateGoogleUser(userModel, googleAccount)
+      if (!user) {
+        return res.status(409).json({
+          error: "An account with this email already exists. Sign in with email first.",
+          code: "ACCOUNT_LINK_REQUIRED",
+        })
+      }
       await claimGuestImages(req, user._id, config, imageModel)
       setAuthCookie(res, config, user)
       res.json({ user: getPublicUser(user) })

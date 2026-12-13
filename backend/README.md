@@ -99,14 +99,14 @@ verified user ID. On registration or sign-in, unexpired guest history from the
 current guest session is transferred to that account and is no longer available
 through the guest identity.
 
-Google sign-in uses Google Identity Services in the frontend and verifies the
-returned ID token on the backend. Create a Google OAuth client ID in Google
-Cloud Console, add the development and production frontend origins as
-authorized JavaScript origins, then set the same client ID in
-`frontend/.env` as `VITE_GOOGLE_CLIENT_ID` and in `backend/.env` as
-`GOOGLE_CLIENT_ID`. Restart both applications after changing environment
-variables. Google sign-in links to an existing account only when Google returns
-a verified email matching that account.
+Google sign-in uses Google Identity Services to send an ID-token credential to
+`POST /api/v1/auth/google`. Set the Web Client ID in `GOOGLE_CLIENT_ID` here and
+the same value in `frontend/.env.local` as `VITE_GOOGLE_CLIENT_ID`. The client
+secret is not used by this ID-token flow. Add `http://localhost:5173` and
+`http://127.0.0.1:5173` as authorized JavaScript origins in Google Cloud
+Console; no redirect URI is needed. A verified Google account matching an
+existing email is not linked automatically; the user must sign in through the
+existing method first.
 
 Guests can process up to two distinct original images per 30-day guest session.
 The backend atomically reserves each image before calling the processing
@@ -133,7 +133,7 @@ the guest limit.
 - `DELETE /api/v1/history/:id` — delete the record and both associated assets.
 - `POST /api/v1/auth/register` — create an account and claim current guest history.
 - `POST /api/v1/auth/login` — authenticate and issue the HttpOnly session cookie.
-- `POST /api/v1/auth/google` — verify a Google ID token and issue the session cookie.
+- `POST /api/v1/auth/google` — verify a Google ID token and issue the same session cookie.
 - `POST /api/v1/auth/logout` — clear the authentication cookie.
 - `GET /api/v1/auth/me` — retrieve the authenticated user profile.
 - `GET /api/v1/auth/dashboard` — retrieve the account profile and image count.

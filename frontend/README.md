@@ -12,6 +12,11 @@ local development, copy `.env.example` to `.env`. This value is an API address,
 not a secret. Do not put Cloudinary or AI API secrets in a `VITE_*` variable:
 Vite exposes those variables to browser code.
 
+Google sign-in reads the public OAuth Web Client ID from
+`VITE_GOOGLE_CLIENT_ID`. Keep this value identical to the backend's
+`GOOGLE_CLIENT_ID`; the OAuth client secret must never be placed in frontend
+configuration.
+
 Available checks:
 
 ```powershell

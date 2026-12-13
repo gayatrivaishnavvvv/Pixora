@@ -20,6 +20,7 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: { type: String, select: false },
     googleSubject: { type: String, unique: true, sparse: true, select: false },
+    profilePicture: { type: String, trim: true, maxlength: 2048, default: "" },
     tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true },

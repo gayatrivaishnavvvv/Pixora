@@ -15,10 +15,14 @@ export function loadGoogleIdentityServices() {
       if (window.google?.accounts?.id) {
         resolve(window.google)
       } else {
+        script?.remove()
         reject(new Error("Google sign-in could not be initialized."))
       }
     }
-    const onError = () => reject(new Error("Google sign-in could not be loaded."))
+    const onError = () => {
+      script?.remove()
+      reject(new Error("Google sign-in could not be loaded."))
+    }
 
     if (!script) {
       script = document.createElement("script")
@@ -41,9 +45,10 @@ export async function renderGoogleSignInButton(
   container,
   clientId,
   handlers,
+  signal,
 ) {
   const google = await loadGoogleIdentityServices()
-  if (!container.isConnected) return
+  if (signal?.aborted || !container.isConnected) return
   if (initializedClientId && initializedClientId !== clientId) {
     throw new Error("Google sign-in is already initialized with another client ID.")
   }
@@ -66,6 +71,7 @@ export async function renderGoogleSignInButton(
     initializedClientId = clientId
   }
 
+  container.replaceChildren()
   google.accounts.id.renderButton(container, {
     theme: "outline",
     size: "large",
@@ -77,4 +83,8 @@ export async function renderGoogleSignInButton(
       Math.max(240, Math.floor(container.getBoundingClientRect().width)),
     ),
   })
+}
+
+export function clearGoogleSignInHandlers(handlers) {
+  if (activeHandlers === handlers) activeHandlers = undefined
 }

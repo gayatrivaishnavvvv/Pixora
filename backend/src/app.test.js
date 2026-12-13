@@ -63,6 +63,10 @@ test("guest upload API issues scoped signatures and verifies assets", async (t) 
 
   const unauthorized = await fetch(`${baseUrl}/signature`, { method: "POST" })
   assert.equal(unauthorized.status, 401)
+  assert.equal(
+    unauthorized.headers.get("cross-origin-opener-policy"),
+    "same-origin-allow-popups",
+  )
 
   const sessionResponse = await fetch(`${baseUrl}/session`, { method: "POST" })
   assert.equal(sessionResponse.status, 201)

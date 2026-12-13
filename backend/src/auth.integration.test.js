@@ -11,7 +11,7 @@ const config = {
   cookieSecure: false,
   uploadSessionSecret: "test-session-secret-with-more-than-32-characters",
   authSessionSecret: "test-auth-session-secret-with-more-than-32-characters",
-  googleClientId: "test-google-client-id.apps.googleusercontent.com",
+  googleClientId: "test-google-client.apps.googleusercontent.com",
   removeBgApiKey: "test-remove-bg-key",
   cloudinary: {
     cloudName: "test-cloud",
@@ -29,6 +29,7 @@ function createMemoryUserModel() {
     return result
   }
   return {
+    users,
     async create(fields) {
       if (
         users.some(
@@ -54,13 +55,7 @@ function createMemoryUserModel() {
     findOne(filter) {
       const matches = (user) => {
         if (filter.email && user.email !== filter.email) return false
-        if (filter.googleSubject && user.googleSubject !== filter.googleSubject) return false
-        if (
-          filter.$or &&
-          !filter.$or.some((condition) =>
-            Object.entries(condition).every(([key, value]) => user[key] === value),
-          )
-        ) {
+        if (filter.googleSubject && user.googleSubject !== filter.googleSubject) {
           return false
         }
         return true
@@ -157,7 +152,9 @@ test("user accounts claim guest history and cannot access another user's images"
   const processingUsageModel = createMemoryProcessingUsageModel()
   const verifyGoogleToken = async (credential, audience) => {
     assert.equal(audience, config.googleClientId)
-    if (credential === "invalid") throw new Error("Invalid Google credential.")
+    if (credential === "invalid" || credential === "expired") {
+      throw new Error("Invalid Google credential.")
+    }
     if (credential === "unverified") {
       return {
         sub: "unverified-subject",
@@ -166,20 +163,24 @@ test("user accounts claim guest history and cannot access another user's images"
         name: "Unverified",
       }
     }
+    if (credential === "existing-email") {
+      return {
+        sub: "different-google-subject",
+        email: "FIRST@example.com",
+        email_verified: true,
+        name: "First User",
+      }
+    }
     if (credential === "google-only-account") {
       return {
         sub: "google-only-subject",
         email: "google-only@example.com",
         email_verified: true,
         name: "Google Only",
+        picture: "https://example.com/google-profile.png",
       }
     }
-    return {
-      sub: "first-user-google-subject",
-      email: "FIRST@example.com",
-      email_verified: true,
-      name: "First User",
-    }
+    return null
   }
   const server = createApp(
     config,
@@ -238,6 +239,13 @@ test("user accounts claim guest history and cannot access another user's images"
     "Content-Type": "application/json",
     "X-Pixora-Request": "1",
   }
+  const missingGoogleCredential = await fetch(`${baseUrl}/auth/google`, {
+    method: "POST",
+    headers: requestHeaders,
+    body: JSON.stringify({}),
+  })
+  assert.equal(missingGoogleCredential.status, 400)
+
   const guestImagePublicIds = [
     `guest-${sessionId}-12345678-1234-1234-1234-123456789012`,
     `guest-${sessionId}-12345678-1234-1234-1234-123456789013`,
@@ -396,58 +404,60 @@ test("user accounts claim guest history and cannot access another user's images"
   })
   assert.equal(loggedInDashboard.status, 200)
 
-  const missingGoogleLogin = await fetch(`${baseUrl}/auth/google`, {
-    method: "POST",
-    headers: requestHeaders,
-    body: JSON.stringify({}),
-  })
-  assert.equal(missingGoogleLogin.status, 400)
+  for (const credential of ["invalid", "expired", "unverified"]) {
+    const failedGoogleLogin = await fetch(`${baseUrl}/auth/google`, {
+      method: "POST",
+      headers: requestHeaders,
+      body: JSON.stringify({ credential }),
+    })
+    assert.equal(failedGoogleLogin.status, 401)
+  }
 
-  const invalidGoogleLogin = await fetch(`${baseUrl}/auth/google`, {
+  const accountLinkAttempt = await fetch(`${baseUrl}/auth/google`, {
     method: "POST",
     headers: requestHeaders,
-    body: JSON.stringify({ credential: "invalid" }),
+    body: JSON.stringify({ credential: "existing-email" }),
   })
-  assert.equal(invalidGoogleLogin.status, 401)
+  assert.equal(accountLinkAttempt.status, 409)
+  assert.equal(userModel.users.length, 2)
 
-  const unverifiedGoogleLogin = await fetch(`${baseUrl}/auth/google`, {
+  const googleLogin = await fetch(`${baseUrl}/auth/google`, {
     method: "POST",
-    headers: requestHeaders,
-    body: JSON.stringify({ credential: "unverified" }),
+    headers: {
+      ...requestHeaders,
+      Origin: "http://localhost:5173",
+      Cookie: guestCookie,
+    },
+    body: JSON.stringify({ credential: "google-only-account" }),
   })
-  assert.equal(unverifiedGoogleLogin.status, 401)
-
-  const linkedGoogleLogin = await fetch(`${baseUrl}/auth/google`, {
-    method: "POST",
-    headers: requestHeaders,
-    body: JSON.stringify({ credential: "first-user" }),
-  })
-  assert.equal(linkedGoogleLogin.status, 200)
-  const linkedGoogleUser = (await linkedGoogleLogin.json()).user
-  assert.equal(linkedGoogleUser.id, firstUser.id)
-  const googleAuthCookie = linkedGoogleLogin.headers.get("set-cookie").split(";")[0]
-  assert.match(linkedGoogleLogin.headers.get("set-cookie"), /HttpOnly/i)
-  assert.match(linkedGoogleLogin.headers.get("set-cookie"), /SameSite=Lax/i)
-  const googleCurrentUser = await fetch(`${baseUrl}/auth/me`, {
+  assert.equal(googleLogin.status, 200)
+  assert.equal(
+    googleLogin.headers.get("access-control-allow-origin"),
+    "http://localhost:5173",
+  )
+  const googleUser = (await googleLogin.json()).user
+  assert.equal(googleUser.email, "google-only@example.com")
+  assert.equal(googleUser.displayName, "Google Only")
+  assert.equal(googleUser.profilePicture, "https://example.com/google-profile.png")
+  const googleAuthCookie = googleLogin.headers.get("set-cookie").split(";")[0]
+  assert.match(googleLogin.headers.get("set-cookie"), /HttpOnly/i)
+  assert.match(googleLogin.headers.get("set-cookie"), /SameSite=Lax/i)
+  const currentGoogleUser = await fetch(`${baseUrl}/auth/me`, {
     headers: { ...requestHeaders, Cookie: googleAuthCookie },
   })
-  assert.equal(googleCurrentUser.status, 200)
-  assert.equal((await googleCurrentUser.json()).user.id, firstUser.id)
+  assert.equal(currentGoogleUser.status, 200)
+  assert.equal((await currentGoogleUser.json()).user.id, googleUser.id)
 
-  const googleOnlyLogin = await fetch(`${baseUrl}/auth/google`, {
+  const repeatGoogleLogin = await fetch(`${baseUrl}/auth/google`, {
     method: "POST",
     headers: requestHeaders,
     body: JSON.stringify({ credential: "google-only-account" }),
   })
-  assert.equal(googleOnlyLogin.status, 200)
-  const googleOnlyUser = (await googleOnlyLogin.json()).user
-  const googleOnlyPasswordLogin = await fetch(`${baseUrl}/auth/login`, {
-    method: "POST",
-    headers: requestHeaders,
-    body: JSON.stringify({
-      email: googleOnlyUser.email,
-      password: "any-password",
-    }),
-  })
-  assert.equal(googleOnlyPasswordLogin.status, 401)
+  assert.equal(repeatGoogleLogin.status, 200)
+  assert.equal((await repeatGoogleLogin.json()).user.id, googleUser.id)
+  assert.equal(
+    userModel.users.filter((user) => user.googleSubject === "google-only-subject")
+      .length,
+    1,
+  )
 })

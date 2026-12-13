@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { AlertCircle, LoaderCircle, UserRoundPlus } from "lucide-react"
 import useAuth from "../../contexts/useAuth"
@@ -16,6 +16,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const googleRequestInFlight = useRef(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -36,6 +37,8 @@ export default function RegisterPage() {
   }
 
   async function handleGoogleCredential(credential) {
+    if (googleRequestInFlight.current) return
+    googleRequestInFlight.current = true
     setError("")
     setIsSubmitting(true)
     try {
@@ -45,11 +48,12 @@ export default function RegisterPage() {
         replace: true,
         state: destination?.state,
       })
-    } catch (registrationError) {
+    } catch (loginError) {
       setError(
-        getErrorMessage(registrationError, "Google sign-in could not be completed."),
+        getErrorMessage(loginError, "Google sign-in could not be completed."),
       )
     } finally {
+      googleRequestInFlight.current = false
       setIsSubmitting(false)
     }
   }
@@ -142,6 +146,9 @@ export default function RegisterPage() {
 }
 
 function getErrorMessage(error, fallback) {
+  if (error.code === "ERR_NETWORK") {
+    return "Could not reach the Pixora API. Make sure the backend is running and try again."
+  }
   const message = error.response?.data?.error
   return typeof message === "string" ? message : fallback
 }
