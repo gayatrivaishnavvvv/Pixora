@@ -7,6 +7,7 @@ import { createApp } from "./app.js"
 
 async function startServer() {
   const config = getServerConfig()
+  console.log("[PIXORA CORS CONFIG]", config.frontendOrigins)
   const cloudinaryClient = configureCloudinary(config.cloudinary)
   await connectDatabase(config.mongoUri)
   startGuestHistoryCleanup(Image, cloudinaryClient)
