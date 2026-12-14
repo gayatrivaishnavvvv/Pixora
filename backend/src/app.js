@@ -31,6 +31,17 @@ export function createApp(
       crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
     }),
   )
+  app.use((req, _res, next) => {
+    if (req.method === "OPTIONS") {
+      const incomingOrigin = req.headers.origin
+      console.log("[CORS DEBUG]", {
+        incomingOrigin,
+        allowedOrigins: config.frontendOrigins,
+        isAllowed: config.frontendOrigins.includes(incomingOrigin),
+      })
+    }
+    next()
+  })
   app.use(
     cors({
       origin: config.frontendOrigins,
