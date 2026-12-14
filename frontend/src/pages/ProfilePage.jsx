@@ -54,13 +54,13 @@ export default function ProfilePage() {
         className="mt-8 space-y-5 rounded-2xl border border-line bg-surface/80 p-5 shadow-xl sm:p-7"
       >
         {error ? (
-          <p role="alert" className="flex items-start gap-2 text-sm text-rose-200">
+          <p role="alert" className="motion-image-enter flex items-start gap-2 text-sm text-rose-200">
             <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
             {error}
           </p>
         ) : null}
         {saved ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-emerald-200">
+          <p role="status" className="motion-image-enter flex items-center gap-2 text-sm text-emerald-200">
             <Check size={16} aria-hidden="true" />
             Profile updated.
           </p>
@@ -75,7 +75,7 @@ export default function ProfilePage() {
             maxLength={80}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className="mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
+            className="motion-field mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
           />
         </label>
         <label className="block text-sm text-muted">

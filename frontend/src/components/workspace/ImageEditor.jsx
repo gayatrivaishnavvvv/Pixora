@@ -265,7 +265,7 @@ export default function ImageEditor({ processedUrl, imageName, historyId, onErro
   return (
     <div className="space-y-4 p-3 sm:p-4">
       <div
-        className="checkerboard relative mx-auto flex max-h-[26rem] w-full max-w-[42rem] items-center justify-center overflow-hidden rounded-lg border border-line"
+        className="checkerboard relative mx-auto flex max-h-[26rem] w-full max-w-[42rem] items-center justify-center overflow-hidden rounded-lg border border-line transition-colors duration-200 ease-out"
         style={{
           aspectRatio: imageSize ? `${imageSize.width} / ${imageSize.height}` : "4 / 3",
           background:
@@ -281,7 +281,7 @@ export default function ImageEditor({ processedUrl, imageName, historyId, onErro
         <img
           src={processedUrl}
           alt={`Editable transparent cutout of ${imageName}`}
-          className="absolute max-w-none object-contain"
+          className="absolute max-w-none object-contain transition-[left,top,width] duration-150 ease-out"
           style={{
             left: `${settings.positionX}%`,
             top: `${settings.positionY}%`,
@@ -334,7 +334,7 @@ export default function ImageEditor({ processedUrl, imageName, historyId, onErro
                 type="color"
                 value={settings.backgroundColor}
                 aria-label="Background color"
-                className="h-9 w-12 cursor-pointer rounded border border-line bg-surface p-1"
+                className="motion-field h-9 w-12 cursor-pointer rounded border border-line bg-surface p-1"
                 onChange={(event) =>
                   updateSettings({ backgroundColor: event.target.value })
                 }
@@ -463,7 +463,7 @@ export default function ImageEditor({ processedUrl, imageName, historyId, onErro
             <select
               id="export-format"
               value={settings.exportFormat}
-              className="rounded-md border border-line bg-surface px-3 py-2 text-xs text-ink"
+              className="motion-field rounded-md border border-line bg-surface px-3 py-2 text-xs text-ink"
               onChange={(event) =>
                 updateSettings({ exportFormat: event.target.value })
               }

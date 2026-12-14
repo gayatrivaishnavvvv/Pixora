@@ -28,7 +28,7 @@ export default function HeroImageReveal() {
   }
 
   return (
-    <figure className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <figure className="motion-enter motion-delay-2 overflow-hidden rounded-2xl border border-line bg-surface">
       <div
         role="img"
         aria-label="Pixora background-removal demo. Two original photos wipe into transparent cutouts."

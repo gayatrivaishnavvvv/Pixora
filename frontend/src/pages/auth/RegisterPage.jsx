@@ -72,7 +72,7 @@ export default function RegisterPage() {
         className="mt-8 space-y-5 rounded-2xl border border-line bg-surface/80 p-5 shadow-xl sm:p-7"
       >
         {error ? (
-          <p role="alert" className="flex items-start gap-2 text-sm text-rose-200">
+          <p role="alert" className="motion-image-enter flex items-start gap-2 text-sm text-rose-200">
             <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
             {error}
           </p>
@@ -87,7 +87,7 @@ export default function RegisterPage() {
             maxLength={80}
             value={displayName}
             onChange={(event) => setDisplayName(event.target.value)}
-            className="mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
+            className="motion-field mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
           />
         </label>
         <label className="block text-sm text-muted">
@@ -99,7 +99,7 @@ export default function RegisterPage() {
             maxLength={254}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
+            className="motion-field mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
           />
         </label>
         <label className="block text-sm text-muted">
@@ -112,7 +112,7 @@ export default function RegisterPage() {
             maxLength={72}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
+            className="motion-field mt-2 w-full rounded-lg border border-line bg-canvas px-3 py-3 text-ink outline-none focus:border-accent"
           />
           <span className="mt-2 block text-xs">Use at least 12 characters.</span>
         </label>

@@ -20,6 +20,7 @@ export default function BeforeAfterPreview({
   historyId,
 }) {
   const [comparison, setComparison] = useState(0)
+  const [loadedProcessedUrl, setLoadedProcessedUrl] = useState("")
   const { isRevealing, revealToEnd, stopReveal } = useComparisonReveal()
   const hasManuallyCompared = useRef(false)
 
@@ -78,7 +79,13 @@ export default function BeforeAfterPreview({
               <img
                 src={processedUrl}
                 alt={`Transparent background-removed result for ${preview.file.name}`}
-                className="max-h-100 max-w-full object-contain"
+                className={`max-h-100 max-w-full object-contain transition-opacity duration-200 ease-out ${
+                  loadedProcessedUrl === processedUrl
+                    ? "opacity-100"
+                    : "opacity-0"
+                }`}
+                onLoad={() => setLoadedProcessedUrl(processedUrl)}
+                onError={() => setLoadedProcessedUrl(processedUrl)}
               />
             </div>
             <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">

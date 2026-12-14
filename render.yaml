@@ -13,7 +13,7 @@ services:
       - key: PORT
         value: 10000
       - key: FRONTEND_URL
-        sync: false
+        value: https://pixora-eight-lime.vercel.app
       - key: MONGODB_URI
         sync: false
       - key: UPLOAD_SESSION_SECRET

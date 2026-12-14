@@ -14,6 +14,7 @@ import {
 import { Link, useNavigate } from "react-router-dom"
 import Container from "../components/ui/Container"
 import PageHeader from "../components/ui/PageHeader"
+import RevealOnScroll from "../components/ui/RevealOnScroll"
 import { buttonClasses } from "../components/ui/buttonClasses"
 import useComparisonReveal, {
   COMPARISON_REVEAL_DURATION_MS,
@@ -30,6 +31,8 @@ const FILTERS = [
   { value: "edited", label: "Edited Images" },
 ]
 
+const PREVIEW_CLOSE_DURATION_MS = 160
+
 export default function HistoryPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -42,10 +45,12 @@ export default function HistoryPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
   const [selectedImage, setSelectedImage] = useState(null)
+  const [isClosingPreview, setIsClosingPreview] = useState(false)
   const [comparison, setComparison] = useState(0)
   const [deletingId, setDeletingId] = useState("")
   const dialogRef = useRef(null)
   const previewTriggerRef = useRef(null)
+  const previewCloseTimeoutRef = useRef(null)
   const hasManuallyCompared = useRef(false)
   const { isRevealing, revealToEnd, stopReveal } = useComparisonReveal()
   const showHistoryTools =
@@ -69,15 +74,41 @@ export default function HistoryPage() {
   }, [filter, page, search, sort])
 
   const closePreview = useCallback(() => {
+    if (!selectedImage || isClosingPreview) return
+
     stopReveal()
-    setSelectedImage(null)
-    window.requestAnimationFrame(() => previewTriggerRef.current?.focus())
-  }, [stopReveal])
+    const finishClosing = () => {
+      previewCloseTimeoutRef.current = null
+      setSelectedImage(null)
+      setIsClosingPreview(false)
+      window.requestAnimationFrame(() => previewTriggerRef.current?.focus())
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishClosing()
+      return
+    }
+
+    setIsClosingPreview(true)
+    previewCloseTimeoutRef.current = window.setTimeout(
+      finishClosing,
+      PREVIEW_CLOSE_DURATION_MS,
+    )
+  }, [isClosingPreview, selectedImage, stopReveal])
 
   useEffect(() => {
     const timer = window.setTimeout(loadHistory, 250)
     return () => window.clearTimeout(timer)
   }, [loadHistory])
+
+  useEffect(
+    () => () => {
+      if (previewCloseTimeoutRef.current !== null) {
+        window.clearTimeout(previewCloseTimeoutRef.current)
+      }
+    },
+    [],
+  )
 
   useEffect(() => {
     if (!selectedImage) return
@@ -184,7 +215,7 @@ export default function HistoryPage() {
                     onChange={(event) => changeSearch(event.target.value)}
                     placeholder="Search by filename"
                     aria-label="Search image history by filename"
-                    className="w-full rounded-lg border border-line bg-canvas py-3 pl-10 pr-4 text-sm text-ink outline-none transition focus:border-accent"
+                    className="motion-field w-full rounded-lg border border-line bg-canvas py-3 pl-10 pr-4 text-sm text-ink outline-none focus:border-accent"
                   />
                 </label>
                 <label className="flex items-center gap-2 text-sm text-muted">
@@ -196,7 +227,7 @@ export default function HistoryPage() {
                       setSort(event.target.value)
                       setPage(1)
                     }}
-                    className="rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink outline-none focus:border-accent"
+                    className="motion-field rounded-lg border border-line bg-canvas px-3 py-2.5 text-sm text-ink outline-none focus:border-accent"
                     aria-label="Sort history"
                   >
                     <option value="newest">Newest First</option>
@@ -236,7 +267,7 @@ export default function HistoryPage() {
       {error ? (
         <div
           role="alert"
-          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
+          className="motion-image-enter mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
         >
           <span>{error}</span>
           <button
@@ -250,12 +281,32 @@ export default function HistoryPage() {
       ) : null}
 
       {isLoading ? (
-        <div
-          role="status"
-          className="flex min-h-64 items-center justify-center gap-3 text-sm text-muted"
-        >
-          <LoaderCircle size={20} className="animate-spin text-accent" aria-hidden="true" />
-          Loading your saved images…
+        <div role="status" className="motion-image-enter mt-6">
+          <span className="sr-only">Loading your saved images…</span>
+          <div
+            aria-hidden="true"
+            className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+          >
+            {Array.from({ length: 3 }, (_, index) => (
+              <div
+                key={index}
+                className="animate-pulse overflow-hidden rounded-2xl border border-line bg-surface"
+              >
+                <div className="grid grid-cols-2 border-b border-line">
+                  <div className="h-36 bg-canvas" />
+                  <div className="h-36 border-l border-line bg-canvas" />
+                </div>
+                <div className="space-y-3 p-4">
+                  <div className="h-4 w-2/3 rounded bg-line" />
+                  <div className="h-3 w-1/3 rounded bg-line" />
+                  <div className="flex gap-2 pt-1">
+                    <div className="h-8 w-20 rounded bg-line" />
+                    <div className="h-8 w-24 rounded bg-line" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ) : error ? null : images.length ? (
         <>
@@ -267,6 +318,7 @@ export default function HistoryPage() {
                 deleting={deletingId === image._id}
                 onPreview={(event) => {
                   previewTriggerRef.current = event.currentTarget
+                  setIsClosingPreview(false)
                   hasManuallyCompared.current = false
                   stopReveal()
                   setComparison(0)
@@ -304,7 +356,7 @@ export default function HistoryPage() {
           ) : null}
         </>
       ) : (
-        <div className="mt-6 flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-12 text-center">
+        <div className="motion-enter mt-6 flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 px-6 py-12 text-center">
           <span className="grid h-14 w-14 place-items-center rounded-2xl border border-line bg-canvas text-accent">
             <ImageIcon size={24} aria-hidden="true" />
           </span>
@@ -344,6 +396,7 @@ export default function HistoryPage() {
       {selectedImage ? (
         <PreviewModal
           image={selectedImage}
+          isClosing={isClosingPreview}
           comparison={comparison}
           isRevealing={isRevealing}
           onProcessedLoad={() => {
@@ -374,10 +427,13 @@ function HistoryCard({ image, deleting, onPreview, onContinue, onDelete }) {
         : "Uploaded"
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-surface/80 shadow-lg">
+    <RevealOnScroll
+      as="article"
+      className="motion-card overflow-hidden rounded-2xl border border-line bg-surface/80 shadow-lg"
+    >
       <button
         type="button"
-        className="grid w-full grid-cols-2 border-b border-line text-left"
+        className="group grid w-full grid-cols-2 border-b border-line text-left"
         onClick={onPreview}
         aria-label={`Preview ${image.originalFilename}`}
       >
@@ -456,7 +512,7 @@ function HistoryCard({ image, deleting, onPreview, onContinue, onDelete }) {
           </button>
         </div>
       </div>
-    </article>
+    </RevealOnScroll>
   )
 }
 
@@ -464,7 +520,12 @@ function Thumbnail({ label, src, checkerboard }) {
   return (
     <div className={`relative flex h-36 items-center justify-center p-3 ${checkerboard ? "checkerboard" : "bg-canvas"}`}>
       {src ? (
-        <img src={src} alt="" className="max-h-full max-w-full object-contain" loading="lazy" />
+        <img
+          src={src}
+          alt=""
+          className="history-thumbnail max-h-full max-w-full object-contain"
+          loading="lazy"
+        />
       ) : (
         <span className="text-xs text-muted">Not processed</span>
       )}
@@ -477,6 +538,7 @@ function Thumbnail({ label, src, checkerboard }) {
 
 function PreviewModal({
   image,
+  isClosing,
   comparison,
   isRevealing,
   onProcessedLoad,
@@ -485,12 +547,16 @@ function PreviewModal({
   onContinue,
   dialogRef,
 }) {
+  const [isProcessedImageReady, setIsProcessedImageReady] = useState(false)
   const processed = Boolean(image.processedSecureUrl)
   const downloadUrl = image.processedDownloadUrl || image.processedSecureUrl
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6"
+      className={`motion-modal-overlay fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6 ${
+        isClosing ? "pointer-events-none" : ""
+      }`}
+      data-closing={isClosing ? "true" : "false"}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
@@ -501,7 +567,8 @@ function PreviewModal({
         aria-modal="true"
         aria-labelledby="history-preview-title"
         ref={dialogRef}
-        className="my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        className="motion-modal-panel my-auto w-full max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+        data-closing={isClosing ? "true" : "false"}
       >
         <header className="flex items-start justify-between gap-4 border-b border-line px-4 py-4 sm:px-6">
           <div className="min-w-0">
@@ -530,8 +597,14 @@ function PreviewModal({
                 <img
                   src={image.processedSecureUrl}
                   alt={`Background removed ${image.originalFilename}`}
-                  className="absolute inset-0 h-full w-full object-contain"
-                  onLoad={onProcessedLoad}
+                  className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-200 ease-out ${
+                    isProcessedImageReady ? "opacity-100" : "opacity-0"
+                  }`}
+                  onLoad={() => {
+                    setIsProcessedImageReady(true)
+                    onProcessedLoad()
+                  }}
+                  onError={() => setIsProcessedImageReady(true)}
                   style={{
                     clipPath: `inset(0 ${100 - comparison}% 0 0)`,
                     transition: isRevealing

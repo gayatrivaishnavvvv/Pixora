@@ -31,7 +31,19 @@ export function createApp(
       crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
     }),
   )
-  app.use(cors({ origin: config.frontendOrigins, credentials: true }))
+  app.use(
+    cors({
+      origin: config.frontendOrigins,
+      credentials: true,
+      methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: [
+        "Content-Type",
+        "Authorization",
+        "X-Pixora-Request",
+        "X-Pixora-Guest-Request",
+      ],
+    }),
+  )
   app.use(express.json({ limit: "16kb" }))
   app.use(
     "/api/v1",

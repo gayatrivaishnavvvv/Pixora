@@ -92,7 +92,7 @@ export default function GoogleSignInButton({
       ) : null}
       <div ref={buttonRef} />
       {loadError ? (
-        <p role="alert" className="text-center text-sm text-rose-200">
+        <p role="alert" className="motion-image-enter text-center text-sm text-rose-200">
           {loadError}
         </p>
       ) : null}

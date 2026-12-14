@@ -56,17 +56,25 @@ export default function FaqList() {
               <span className="font-medium text-ink">{item.question}</span>
               <ChevronDown
                 size={18}
-                className={`shrink-0 text-muted transition-transform ${
+                className={`shrink-0 text-muted transition-transform duration-200 ease-out ${
                   isOpen ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
               />
             </button>
-            {isOpen ? (
-              <p id={panelId} className="max-w-3xl pb-5 text-sm leading-6 text-muted">
+            <div
+              id={panelId}
+              aria-hidden={!isOpen}
+              className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+                isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+              }`}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <p className="max-w-3xl pb-5 text-sm leading-6 text-muted">
                 {item.answer}
-              </p>
-            ) : null}
+                </p>
+              </div>
+            </div>
           </div>
         )
       })}

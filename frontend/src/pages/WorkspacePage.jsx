@@ -568,7 +568,7 @@ export default function WorkspacePage() {
           {error ? (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2 rounded-lg border border-rose-400/20 bg-rose-400/10 px-3 py-2.5 text-sm text-rose-200"
+              className="motion-image-enter mb-4 flex items-start gap-2 rounded-lg border border-rose-400/20 bg-rose-400/10 px-3 py-2.5 text-sm text-rose-200"
             >
               <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
               <div>
@@ -628,7 +628,7 @@ export default function WorkspacePage() {
           {isUploading ? (
             <div
               role="status"
-              className="mb-4 rounded-lg border border-accent/20 bg-accent/10 px-3 py-2.5 text-sm text-accent"
+              className="motion-image-enter mb-4 rounded-lg border border-accent/20 bg-accent/10 px-3 py-2.5 text-sm text-accent"
             >
               <div className="flex items-center justify-between gap-3">
                 <span>Uploading your image…</span>
@@ -643,7 +643,7 @@ export default function WorkspacePage() {
                 aria-valuenow={uploadProgress}
               >
                 <div
-                  className="h-full rounded-full bg-accent transition-[width]"
+                  className="h-full rounded-full bg-accent transition-[width] duration-200 ease-out"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
@@ -652,7 +652,7 @@ export default function WorkspacePage() {
           {isRemovingBackground ? (
             <p
               role="status"
-              className="mb-4 flex items-center gap-2 rounded-lg border border-accent/20 bg-accent/10 px-3 py-2.5 text-sm text-accent"
+              className="motion-image-enter mb-4 flex items-center gap-2 rounded-lg border border-accent/20 bg-accent/10 px-3 py-2.5 text-sm text-accent"
             >
               <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />
               Removing the background and saving your result…
@@ -665,7 +665,7 @@ export default function WorkspacePage() {
             </p>
           ) : null}
           {preview ? (
-            <div className="workspace-preview">
+            <div className="workspace-preview motion-image-enter">
               <BeforeAfterPreview
                 preview={preview}
                 processedUrl={processedUrl}
@@ -679,7 +679,7 @@ export default function WorkspacePage() {
               <div
                 role="region"
                 aria-label="Image upload drop area"
-                className={`flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed px-5 py-10 text-center transition-colors sm:min-h-104 ${
+                className={`flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed px-5 py-10 text-center transition-colors duration-200 ease-out sm:min-h-104 ${
                   isDragging
                     ? "border-accent bg-accent/10"
                     : "border-line bg-canvas hover:border-accent/50"

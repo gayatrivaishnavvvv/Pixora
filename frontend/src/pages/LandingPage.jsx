@@ -4,6 +4,7 @@ import FaqList from "../components/landing/FaqList"
 import HeroImageReveal from "../components/landing/HeroImageReveal"
 import { buttonClasses } from "../components/ui/buttonClasses"
 import Container from "../components/ui/Container"
+import RevealOnScroll from "../components/ui/RevealOnScroll"
 
 const steps = [
   {
@@ -56,17 +57,17 @@ export default function LandingPage() {
       <section className="border-b border-line">
         <Container className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-14 lg:py-20">
           <div className="text-center lg:text-left">
-            <p className="text-xs font-semibold tracking-wide text-accent">
+            <p className="motion-enter text-xs font-semibold tracking-wide text-accent">
               AI BACKGROUND REMOVAL
             </p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl">
+            <h1 className="motion-enter motion-delay-1 mt-4 text-4xl font-semibold leading-tight tracking-tight text-ink sm:text-5xl">
               Remove image backgrounds.
               <span className="mt-1 block text-[#b7a5ff]">Keep what matters.</span>
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-muted lg:mx-0">
+            <p className="motion-enter motion-delay-2 mx-auto mt-4 max-w-xl text-base leading-7 text-muted lg:mx-0">
               Make a transparent PNG, compare, edit, and download.
             </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
+            <div className="motion-enter motion-delay-3 mt-7 flex flex-wrap justify-center gap-3 lg:justify-start">
               <Link to="/workspace" className={buttonClasses("primary")}>
                 Open workspace
                 <ArrowRight size={16} aria-hidden="true" />
@@ -75,7 +76,7 @@ export default function LandingPage() {
                 How it works
               </a>
             </div>
-            <p className="mt-4 text-xs text-muted">
+            <p className="motion-enter motion-delay-4 mt-4 text-xs text-muted">
               Try 2 images as a guest.
             </p>
           </div>
@@ -145,13 +146,14 @@ export default function LandingPage() {
           </div>
           <ul className="mt-7 grid gap-3 md:grid-cols-3">
             {workspaceFeatures.map((feature) => (
-              <li
+              <RevealOnScroll
+                as="li"
                 key={feature.title}
                 className="rounded-xl border border-line bg-surface p-5"
               >
                 <h3 className="font-medium text-ink">{feature.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{feature.text}</p>
-              </li>
+              </RevealOnScroll>
             ))}
           </ul>
         </Container>
@@ -172,10 +174,14 @@ export default function LandingPage() {
           </div>
           <ul className="mt-7 grid gap-3 md:grid-cols-3">
             {commonUses.map((use) => (
-              <li key={use.title} className="rounded-xl border border-line bg-canvas p-5">
+              <RevealOnScroll
+                as="li"
+                key={use.title}
+                className="rounded-xl border border-line bg-canvas p-5"
+              >
                 <h3 className="font-medium text-ink">{use.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{use.text}</p>
-              </li>
+              </RevealOnScroll>
             ))}
           </ul>
         </Container>

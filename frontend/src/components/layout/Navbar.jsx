@@ -31,7 +31,7 @@ function NavLinks({ pathname, user, onNavigate, className }) {
             className={
               primary
                 ? buttonClasses("primary", "px-3 py-2 text-sm")
-                : `text-sm font-medium transition-colors ${
+                : `nav-link text-sm font-medium ${
                     active ? "text-ink" : "text-muted hover:text-ink"
                   }`
             }
@@ -96,7 +96,6 @@ export default function Navbar() {
         />
         {user ? (
           <button
-            ref={menuButtonRef}
             type="button"
             onClick={handleSignOut}
             disabled={isSigningOut}
@@ -110,6 +109,7 @@ export default function Navbar() {
           </button>
         ) : null}
         <button
+          ref={menuButtonRef}
           type="button"
           className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:hidden"
           aria-expanded={isMenuOpen}
@@ -122,31 +122,38 @@ export default function Navbar() {
       </Container>
       <div
         id="mobile-nav"
-        hidden={!isMenuOpen}
-        className="border-t border-line md:hidden"
+        aria-hidden={!isMenuOpen}
+        inert={!isMenuOpen}
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out md:hidden ${
+          isMenuOpen
+            ? "grid-rows-[1fr] opacity-100"
+            : "pointer-events-none grid-rows-[0fr] opacity-0"
+        }`}
       >
-        <Container className="flex flex-col items-start gap-4 py-4">
-          <NavLinks
-            pathname={pathname}
-            user={user}
-            onNavigate={closeMenu}
-            className="flex flex-col items-start gap-4"
-          />
-          {user ? (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              disabled={isSigningOut}
-              className={buttonClasses(
-                "secondary",
-                "px-3 py-2 disabled:opacity-50",
-              )}
-            >
-              <LogOut size={15} aria-hidden="true" />
-              {isSigningOut ? "Signing out…" : "Sign out"}
-            </button>
-          ) : null}
-        </Container>
+        <div className="min-h-0 overflow-hidden border-t border-line">
+          <Container className="flex flex-col items-start gap-4 py-4">
+            <NavLinks
+              pathname={pathname}
+              user={user}
+              onNavigate={closeMenu}
+              className="flex flex-col items-start gap-4"
+            />
+            {user ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={isSigningOut}
+                className={buttonClasses(
+                  "secondary",
+                  "px-3 py-2 disabled:opacity-50",
+                )}
+              >
+                <LogOut size={15} aria-hidden="true" />
+                {isSigningOut ? "Signing out…" : "Sign out"}
+              </button>
+            ) : null}
+          </Container>
+        </div>
       </div>
       {logoutError ? (
         <p
